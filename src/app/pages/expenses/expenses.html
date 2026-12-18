@@ -1,5 +1,148 @@
 <h1> Expenses </h1>
-<p>
-  This will show list of expenses that I am paying and have paid for. Hopefully it can do pagination, search, filter and
-  sort.
-</p>
+
+@if (loading()) {
+  <div>
+    <p>Loading your expenses...</p>
+  </div>
+} @else if (error()) {
+  <div>
+    <h2>Expenses aren't available</h2>
+    <p>{{error()}}</p>
+  </div>
+} @else if (expenses().length === 0) {
+  <p>You have no expenses</p>
+} @else {
+  <div class="table-container">
+    <label>
+      Search expenses:
+      <input
+        type="search"
+        placeholder="Search by name or provider"
+        [value]="searchTerm()"
+        (input)="searchTerm.set($any($event.target).value)"
+      />
+    </label>
+    <div>
+      <span>Category: </span>
+      <button
+        type="button"
+        (click)="selectedCategory.set(null)"
+        [attr.aria-pressed]="selectedCategory() === null"
+      >
+        All
+      </button>
+
+      @for (category of categories; track category) {
+        <button
+          type="button"
+          (click)="selectedCategory.set(category)"
+          [attr.aria-pressed]="selectedCategory() === category"
+        >
+          {{ categoryLabel(category) }}
+        </button>
+      }
+    </div>
+    <div>
+      <span>Billing Cycle: </span>
+      <button
+        type="button"
+        (click)="selectedBillingCycle.set(null)"
+        [attr.aria-pressed]="selectedBillingCycle() === null"
+      >
+        All
+      </button>
+
+      @for (billingCycle of billingCycles; track billingCycle) {
+        <button
+          type="button"
+          (click)="selectedBillingCycle.set(billingCycle)"
+          [attr.aria-pressed]="selectedBillingCycle() === billingCycle"
+        >
+          {{ billingCycleLabel(billingCycle) }}
+        </button>
+      }
+    </div>
+    <div>
+      <span>Status: </span>
+
+      <button
+        type="button"
+        (click)="selectedActiveStatus.set('all')"
+        [attr.aria-pressed]="selectedActiveStatus() === 'all'"
+      >
+        All
+      </button>
+
+      <button
+        type="button"
+        (click)="selectedActiveStatus.set('active')"
+        [attr.aria-pressed]="selectedActiveStatus() === 'active'"
+      >
+        Active
+      </button>
+
+      <button
+        type="button"
+        (click)="selectedActiveStatus.set('inactive')"
+        [attr.aria-pressed]="selectedActiveStatus() === 'inactive'"
+      >
+        Inactive
+      </button>
+    </div>
+    @if(filteredExpenses().length === 0) {
+      <p>No matching expenses...</p>
+      <button
+        type="button"
+        (click)="clearFilter()"
+      >
+        Clear Filter
+      </button>
+    } @else {
+      <table>
+        <thead>
+        <tr>
+          <th scope="col">Expenses</th>
+          <th scope="col">Category</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Billing cycle</th>
+          <th scope="col">Next Date / Purchase Date</th>
+          <th scope="col">Status</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (expense of filteredExpenses(); track expense.id) {
+            <tr>
+              <th scope="row">
+                <span>{{ expense.name }}</span>
+                @if (expense.provider) {
+                  <small>{{ expense.provider }}</small>
+                }
+              </th>
+              <td>
+                <span>{{ categoryLabel(expense.category) }}</span>
+              </td>
+              <td>{{ expense.amount | currency: "VND" }}</td>
+              <td>{{ billingCycleLabel(expense.billingCycle) }}</td>
+              <td>
+                @if(expense.billingCycle === BillingCycle.OneTime) {
+                  {{ expense.purchaseDate ? (expense.purchaseDate | date: 'mediumDate') : '-'}}
+                } @else {
+                  {{ expense.nextBillingDate ? (expense.nextBillingDate | date: 'mediumDate') : '-'}}
+                }
+              </td>
+              <td>
+                @if(expense.active === true) {
+                  Active
+                } @else if (expense.active === false) {
+                  Inactive
+                } @else {
+                  One-time
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
