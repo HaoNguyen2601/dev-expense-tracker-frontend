@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment.development';
-import { Expense } from '../models/expense';
+import { Expense, ExpenseInput } from '../models/expense';
 
 @Injectable({
   providedIn: 'root',
@@ -16,5 +16,17 @@ export class ExpensesApiService {
 
   getOne(id: number) {
     return this.http.get<Expense>(`${this.apiUrl}/${id}`);
+  }
+
+  create(expenseInput: ExpenseInput) {
+    return this.http.post<Expense>(this.apiUrl, expenseInput);
+  }
+
+  edit(id: number, expenseInput: ExpenseInput) {
+    return this.http.put<void>(`${this.apiUrl}/${id}`, expenseInput);
+  }
+
+  delete(id: number) {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }
