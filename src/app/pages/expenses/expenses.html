@@ -1,5 +1,90 @@
-<h1> Expenses </h1>
+<h1>Expenses</h1>
 
+<!-- Create or edit expense dialog -->
+<button type="button" (click)="openDialog()">Add expense</button>
+
+<dialog #expenseDialog aria-labelledby="dialog-title">
+  <h2 id="dialog-title">
+    {{ editingExpenseId() === null ? 'Add Expense' : 'Edit Expense' }}
+  </h2>
+
+  <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()">
+    <label>
+      Name:
+      <input type="text" formControlName="name" />
+    </label>
+
+    <label>
+      Provider:
+      <input type="text" formControlName="provider" />
+    </label>
+
+    <fieldset>
+      <legend>Category</legend>
+      @for (category of categories; track category) {
+        <label>
+          <input type="radio" formControlName="category" [value]="category" />
+          {{ categoryLabel(category) }}
+        </label>
+      }
+    </fieldset>
+
+    <label>
+      Amount:
+      <input type="number" formControlName="amount" />
+    </label>
+
+    <fieldset>
+      <legend>Billing cycle</legend>
+      @for (cycle of billingCycles; track cycle) {
+        <label>
+          <input type="radio" formControlName="billingCycle" [value]="cycle" />
+          {{ billingCycleLabel(cycle) }}
+        </label>
+      }
+    </fieldset>
+
+    @if (expenseForm.controls.billingCycle.value === BillingCycle.OneTime) {
+      <label>
+        Purchase date:
+        <input type="date" formControlName="purchaseDate" />
+      </label>
+    } @else if (
+      expenseForm.controls.billingCycle.value === BillingCycle.Monthly ||
+      expenseForm.controls.billingCycle.value === BillingCycle.Yearly
+    ) {
+      <label>
+        Next billing date:
+        <input type="date" formControlName="nextBillingDate" />
+      </label>
+    }
+
+    @if (
+      expenseForm.controls.billingCycle.value === BillingCycle.Monthly ||
+      expenseForm.controls.billingCycle.value === BillingCycle.Yearly
+    ) {
+      <label>
+        <input type="checkbox" formControlName="active" />
+        Subscription is active
+      </label>
+    }
+
+    <label>
+      Notes:
+      <textarea formControlName="notes" rows="5"></textarea>
+    </label>
+
+    <button type="submit">Save expense</button>
+
+    @if (submitError()) {
+      <p role="alert">{{ submitError() }}</p>
+    }
+  </form>
+
+  <button type="button" (click)="closeDialog()">Cancel</button>
+</dialog>
+
+<!-- Expense list loading, error, and empty states -->
 @if (loading()) {
   <div>
     <p>Loading your expenses...</p>
@@ -7,11 +92,12 @@
 } @else if (error()) {
   <div>
     <h2>Expenses aren't available</h2>
-    <p>{{error()}}</p>
+    <p>{{ error() }}</p>
   </div>
 } @else if (expenses().length === 0) {
   <p>You have no expenses</p>
 } @else {
+  <!-- Search and filters -->
   <div class="table-container">
     <label>
       Search expenses:
@@ -22,6 +108,7 @@
         (input)="searchTerm.set($any($event.target).value)"
       />
     </label>
+
     <div>
       <span>Category: </span>
       <button
@@ -42,8 +129,9 @@
         </button>
       }
     </div>
+
     <div>
-      <span>Billing Cycle: </span>
+      <span>Billing cycle: </span>
       <button
         type="button"
         (click)="selectedBillingCycle.set(null)"
@@ -62,9 +150,9 @@
         </button>
       }
     </div>
+
     <div>
       <span>Status: </span>
-
       <button
         type="button"
         (click)="selectedActiveStatus.set('all')"
@@ -72,7 +160,6 @@
       >
         All
       </button>
-
       <button
         type="button"
         (click)="selectedActiveStatus.set('active')"
@@ -80,7 +167,6 @@
       >
         Active
       </button>
-
       <button
         type="button"
         (click)="selectedActiveStatus.set('inactive')"
@@ -89,25 +175,23 @@
         Inactive
       </button>
     </div>
-    @if(filteredExpenses().length === 0) {
+
+    <!-- Filtered list and no-match state -->
+    @if (filteredExpenses().length === 0) {
       <p>No matching expenses...</p>
-      <button
-        type="button"
-        (click)="clearFilter()"
-      >
-        Clear Filter
-      </button>
+      <button type="button" (click)="clearFilter()">Clear filters</button>
     } @else {
       <table>
         <thead>
-        <tr>
-          <th scope="col">Expenses</th>
-          <th scope="col">Category</th>
-          <th scope="col">Amount</th>
-          <th scope="col">Billing cycle</th>
-          <th scope="col">Next Date / Purchase Date</th>
-          <th scope="col">Status</th>
-        </tr>
+          <tr>
+            <th scope="col">Expense</th>
+            <th scope="col">Category</th>
+            <th scope="col">Amount</th>
+            <th scope="col">Billing cycle</th>
+            <th scope="col">Next billing date / purchase date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Action</th>
+          </tr>
         </thead>
         <tbody>
           @for (expense of filteredExpenses(); track expense.id) {
@@ -118,26 +202,27 @@
                   <small>{{ expense.provider }}</small>
                 }
               </th>
-              <td>
-                <span>{{ categoryLabel(expense.category) }}</span>
-              </td>
-              <td>{{ expense.amount | currency: "VND" }}</td>
+              <td>{{ categoryLabel(expense.category) }}</td>
+              <td>{{ expense.amount | currency: 'VND' }}</td>
               <td>{{ billingCycleLabel(expense.billingCycle) }}</td>
               <td>
-                @if(expense.billingCycle === BillingCycle.OneTime) {
-                  {{ expense.purchaseDate ? (expense.purchaseDate | date: 'mediumDate') : '-'}}
+                @if (expense.billingCycle === BillingCycle.OneTime) {
+                  {{ expense.purchaseDate ? (expense.purchaseDate | date: 'mediumDate') : '-' }}
                 } @else {
-                  {{ expense.nextBillingDate ? (expense.nextBillingDate | date: 'mediumDate') : '-'}}
+                  {{ expense.nextBillingDate ? (expense.nextBillingDate | date: 'mediumDate') : '-' }}
                 }
               </td>
               <td>
-                @if(expense.active === true) {
+                @if (expense.active === true) {
                   Active
                 } @else if (expense.active === false) {
                   Inactive
                 } @else {
                   One-time
                 }
+              </td>
+              <td>
+                <button type="button" (click)="editExpense(expense)">Edit</button>
               </td>
             </tr>
           }
