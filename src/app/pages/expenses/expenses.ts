@@ -12,6 +12,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
 import { BillingCycle, Expense, ExpenseCategory, ExpenseInput } from '../../models/expense';
 import { ExpensesApiService } from '../../services/expenses-api.service';
+import { NgToastService } from 'ng-angular-popup';
 
 const noWhitespaceOnly: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim().length === 0
@@ -31,12 +32,16 @@ export class Expenses implements OnInit {
 
   @ViewChild('expenseDialog')
   private expenseDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild('deleteDialog')
+  private deleteDialog!: ElementRef<HTMLDialogElement>;
+  private readonly toast = inject(NgToastService);
 
   // Page and filter state
   expenses = signal<Expense[]>([]);
   loading = signal(true);
   error = signal('');
   submitError = signal('');
+  deleteError = signal('');
 
   searchTerm = signal('');
   selectedCategory = signal<ExpenseCategory | null>(null);
@@ -68,6 +73,8 @@ export class Expenses implements OnInit {
     notes: [''],
     active: [true],
   });
+
+  expenseToDelete = signal<Expense | null>(null);
 
   // Load expenses when the page opens
   ngOnInit(): void {
@@ -175,6 +182,41 @@ export class Expenses implements OnInit {
     this.openDialog();
   }
 
+  openDeleteDialog(expense: Expense): void {
+    this.deleteError.set('');
+    this.expenseToDelete.set(expense);
+    this.deleteDialog.nativeElement.showModal();
+  }
+
+  cancelDelete(): void {
+    this.deleteError.set('');
+    this.expenseToDelete.set(null);
+    this.deleteDialog.nativeElement.close();
+  }
+
+  confirmDelete(): void {
+    const expense = this.expenseToDelete();
+
+    if (!expense) return;
+
+    this.expensesApi.delete(expense.id).subscribe({
+      next: () => {
+        this.expenses.update((items) => items.filter((item) => item.id !== expense.id));
+        this.cancelDelete();
+        this.toast.success('Expense deleted successfully', 'Deleted');
+      },
+      error: (httpError: HttpErrorResponse) => {
+        const errors = httpError.error?.errors;
+
+        this.deleteError.set(
+          Array.isArray(errors)
+            ? errors.join(' ')
+            : 'Could not delete this expense. Please try again.',
+        );
+      },
+    });
+  }
+
   // Validate and save the form as a new or edited expense
   saveExpense(): void {
     const values = this.expenseForm.getRawValue();
@@ -235,6 +277,7 @@ export class Expenses implements OnInit {
       this.expensesApi.create(expenseInput).subscribe({
         next: (createdExpense) => {
           this.expenses.update((items) => [...items, createdExpense]);
+          this.toast.success('Expense added successfully.', 'Saved');
           this.closeDialog();
         },
         error: (httpError: HttpErrorResponse) => {
@@ -251,6 +294,7 @@ export class Expenses implements OnInit {
           items.map((item) => (item.id === id ? { ...item, ...expenseInput } : item)),
         );
         this.editingExpenseId.set(null);
+        this.toast.success('Expense updated successfully.', 'Saved');
         this.closeDialog();
       },
       error: (httpError: HttpErrorResponse) => {
