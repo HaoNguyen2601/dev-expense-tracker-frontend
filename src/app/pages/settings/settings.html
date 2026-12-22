@@ -1,3 +1,37 @@
 <h1>Settings</h1>
 
-<p>This is where user settings are. I hope we can do light and dark mode in this too!</p>
+@if (loading()) {
+  <div>
+    <p>Loading your settings...</p>
+  </div>
+} @else if (error()) {
+  <div>
+    <h2>Settings aren't available</h2>
+    <p>{{ error() }}</p>
+  </div>
+}  @else {
+  <form [formGroup]="appSettingsForm" (ngSubmit)="saveSettings()">
+    <label>
+      Monthly Budget:
+      <input type="number" formControlName="monthlyBudget" />
+    </label>
+    <fieldset>
+      <legend>Currency</legend>
+
+      @for (currency of currencyCodes; track currency) {
+        <label>
+          <input
+            type="radio"
+            formControlName="currency"
+            [value]="currency"
+          />
+          {{ currency }}
+        </label>
+      }
+    </fieldset>
+    <button type="submit">Save Settings</button>
+    @if (submitError()) {
+      <p role="alert">{{ submitError() }}</p>
+    }
+  </form>
+}
