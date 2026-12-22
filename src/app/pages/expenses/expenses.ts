@@ -1,37 +1,89 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Expense, BillingCycle, ExpenseCategory } from '../../models/expense';
-import { ExpensesApiService } from '../../services/expenses-api.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  OnInit,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
+import { BillingCycle, Expense, ExpenseCategory, ExpenseInput } from '../../models/expense';
+import { ExpensesApiService } from '../../services/expenses-api.service';
+
+const noWhitespaceOnly: ValidatorFn = (control) =>
+  typeof control.value === 'string' && control.value.trim().length === 0
+    ? { whitespace: true }
+    : null;
 
 @Component({
-  imports: [CurrencyPipe, DatePipe],
+  imports: [CurrencyPipe, DatePipe, ReactiveFormsModule],
   selector: 'app-expenses',
   styleUrl: './expenses.css',
   templateUrl: './expenses.html',
 })
 export class Expenses implements OnInit {
+  // Dependencies and template references
   private readonly expensesApi = inject(ExpensesApiService);
+  private readonly formBuilder = inject(FormBuilder);
 
+  @ViewChild('expenseDialog')
+  private expenseDialog!: ElementRef<HTMLDialogElement>;
+
+  // Page and filter state
   expenses = signal<Expense[]>([]);
   loading = signal(true);
   error = signal('');
+  submitError = signal('');
 
   searchTerm = signal('');
+  selectedCategory = signal<ExpenseCategory | null>(null);
+  selectedBillingCycle = signal<BillingCycle | null>(null);
+  selectedActiveStatus = signal<'all' | 'active' | 'inactive'>('all');
 
   readonly categories = Object.values(ExpenseCategory).filter(
     (value): value is ExpenseCategory =>
       typeof value === 'number' && value !== ExpenseCategory.Unspecified,
   );
-  selectedCategory = signal<ExpenseCategory | null>(null);
 
   readonly billingCycles = Object.values(BillingCycle).filter(
     (value): value is BillingCycle =>
       typeof value === 'number' && value !== BillingCycle.Unspecified,
   );
-  selectedBillingCycle = signal<BillingCycle | null>(null);
 
-  selectedActiveStatus = signal<'all' | 'active' | 'inactive'>('all');
+  protected readonly BillingCycle = BillingCycle;
+  editingExpenseId = signal<number | null>(null);
 
+  // Create and edit form
+  expenseForm = this.formBuilder.nonNullable.group({
+    name: ['', [Validators.required, noWhitespaceOnly]],
+    provider: [''],
+    amount: [0, [Validators.required, Validators.min(0.01)]],
+    category: [ExpenseCategory.Unspecified, [Validators.required, Validators.min(1)]],
+    billingCycle: [BillingCycle.Unspecified, [Validators.required, Validators.min(1)]],
+    nextBillingDate: [''],
+    purchaseDate: [''],
+    notes: [''],
+    active: [true],
+  });
+
+  // Load expenses when the page opens
+  ngOnInit(): void {
+    this.expensesApi.getAll().subscribe({
+      next: (expenses) => {
+        this.expenses.set(expenses);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set('Could not load expenses. Check that the .NET API is running');
+        this.loading.set(false);
+      },
+    });
+  }
+
+  // Labels shown for enum values
   categoryLabel(category: ExpenseCategory): string {
     switch (category) {
       case ExpenseCategory.AiTools:
@@ -51,7 +103,6 @@ export class Expenses implements OnInit {
     }
   }
 
-  protected readonly BillingCycle = BillingCycle;
   billingCycleLabel(cycle: BillingCycle): string {
     switch (cycle) {
       case BillingCycle.Monthly:
@@ -65,19 +116,7 @@ export class Expenses implements OnInit {
     }
   }
 
-  ngOnInit(): void {
-    this.expensesApi.getAll().subscribe({
-      next: (expenses) => {
-        this.expenses.set(expenses);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('Could not load expenses. Check that the .NET API is running');
-        this.loading.set(false);
-      },
-    });
-  }
-
+  // Search and filter the loaded expenses
   filteredExpenses = computed(() => {
     const query = this.searchTerm().trim().toLowerCase();
     const category = this.selectedCategory();
@@ -88,25 +127,145 @@ export class Expenses implements OnInit {
       const matchesSearch =
         expense.name.toLowerCase().includes(query) ||
         (expense.provider?.toLowerCase().includes(query) ?? false);
-
       const matchesCategory = category === null || expense.category === category;
-
       const matchesBillingCycle = billingCycle === null || expense.billingCycle === billingCycle;
-
       const matchesActiveStatus =
         activeStatus === 'all' ||
         (activeStatus === 'active' && expense.active === true) ||
         (activeStatus === 'inactive' && expense.active === false);
 
-
       return matchesSearch && matchesCategory && matchesBillingCycle && matchesActiveStatus;
     });
   });
 
-  clearFilter():void {
+  clearFilter(): void {
     this.searchTerm.set('');
     this.selectedCategory.set(null);
     this.selectedBillingCycle.set(null);
     this.selectedActiveStatus.set('all');
+  }
+
+  // Open, close, or prepare the dialog
+  openDialog(): void {
+    this.expenseDialog.nativeElement.showModal();
+  }
+
+  closeDialog(): void {
+    this.expenseForm.reset();
+    this.submitError.set('');
+    this.editingExpenseId.set(null);
+    this.expenseDialog.nativeElement.close();
+  }
+
+  editExpense(expense: Expense): void {
+    this.editingExpenseId.set(expense.id);
+
+    this.expenseForm.patchValue({
+      name: expense.name,
+      provider: expense.provider ?? '',
+      amount: expense.amount,
+      category: expense.category,
+      billingCycle: expense.billingCycle,
+      nextBillingDate: expense.nextBillingDate?.slice(0, 10) ?? '',
+      purchaseDate: expense.purchaseDate?.slice(0, 10) ?? '',
+      notes: expense.notes ?? '',
+      active: expense.active ?? false,
+    });
+
+    this.openDialog();
+  }
+
+  // Validate and save the form as a new or edited expense
+  saveExpense(): void {
+    const values = this.expenseForm.getRawValue();
+    const isOneTime = values.billingCycle === BillingCycle.OneTime;
+    this.submitError.set('');
+
+    if (this.expenseForm.invalid) {
+      this.expenseForm.markAllAsTouched();
+
+      const controls = this.expenseForm.controls;
+      const messages: string[] = [];
+
+      if (controls.name.hasError('required')) {
+        messages.push('Name is required.');
+      }
+      if (controls.name.hasError('whitespace')) {
+        messages.push('Name cannot contain only spaces.');
+      }
+      if (controls.amount.hasError('min')) {
+        messages.push('Amount must be greater than zero.');
+      }
+      if (controls.category.hasError('min')) {
+        messages.push('Choose a category.');
+      }
+      if (controls.billingCycle.hasError('min')) {
+        messages.push('Choose a billing cycle.');
+      }
+
+      this.submitError.set(messages.join(' '));
+      return;
+    }
+
+    if (isOneTime && !values.purchaseDate) {
+      this.submitError.set('Purchase date is required for a one-time expense.');
+      return;
+    }
+
+    if (!isOneTime && !values.nextBillingDate) {
+      this.submitError.set('Next billing date is required for a recurring expense.');
+      return;
+    }
+
+    const expenseInput: ExpenseInput = {
+      name: values.name.trim(),
+      provider: values.provider.trim() || null,
+      category: values.category,
+      amount: Number(values.amount),
+      billingCycle: values.billingCycle,
+      nextBillingDate: isOneTime ? null : values.nextBillingDate || null,
+      purchaseDate: isOneTime ? values.purchaseDate || null : null,
+      notes: values.notes?.trim() || null,
+      active: isOneTime ? null : values.active,
+    };
+
+    const id = this.editingExpenseId();
+
+    if (id === null) {
+      this.expensesApi.create(expenseInput).subscribe({
+        next: (createdExpense) => {
+          this.expenses.update((items) => [...items, createdExpense]);
+          this.closeDialog();
+        },
+        error: (httpError: HttpErrorResponse) => {
+          this.showSubmitError(httpError);
+        },
+      });
+
+      return;
+    }
+
+    this.expensesApi.edit(id, expenseInput).subscribe({
+      next: () => {
+        this.expenses.update((items) =>
+          items.map((item) => (item.id === id ? { ...item, ...expenseInput } : item)),
+        );
+        this.editingExpenseId.set(null);
+        this.closeDialog();
+      },
+      error: (httpError: HttpErrorResponse) => {
+        this.showSubmitError(httpError);
+      },
+    });
+  }
+
+  private showSubmitError(httpError: HttpErrorResponse): void {
+    const errors = httpError.error?.errors;
+
+    this.submitError.set(
+      Array.isArray(errors)
+        ? errors.join(' ')
+        : 'Could not save this expense. Check that the API is running and try again.',
+    );
   }
 }
