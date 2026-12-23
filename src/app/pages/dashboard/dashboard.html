@@ -9,29 +9,43 @@
     <h2>Expenses aren't available</h2>
     <p>{{ error() }}</p>
   </div>
-} @else if (expenses().length === 0) {
-  <p>You have no expenses</p>
 } @else {
-  <p>
-    Monthly recurring cost: {{ monthlyRecurringCost() | currency: 'VND' }}
-  </p>
-  <p>
-    Due this month: {{ dueThisMonth() | currency: 'VND' }}
-  </p>
-  <h2>Upcoming charges</h2>
-
-  @if (upcomingCharges().length === 0) {
-    <p>No upcoming charges.</p>
+  @if (remainingBudget() < 0) {
+    <p>
+      Over budget:
+      {{ -remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
+    </p>
   } @else {
-    <ul>
-      @for (expense of upcomingCharges(); track expense.id) {
-        <li>
-          {{ expense.name }} —
-          {{ expense.amount | currency: 'VND' }} —
-          {{ expense.nextBillingDate | date: 'mediumDate' }}
-        </li>
-      }
-    </ul>
+    <p>
+      Remaining budget:
+      {{ remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
+    </p>
   }
-  <p>Budget not set</p>
+
+  @if (expenses().length === 0) {
+    <p>You have no expenses</p>
+  } @else {
+    <p>
+      Monthly recurring cost: {{ monthlyRecurringCost() | currency: (appSettings()?.currency ?? 'VND') }}
+    </p>
+    <p>
+      Due this month: {{ dueThisMonth() | currency: (appSettings()?.currency ?? 'VND') }}
+    </p>
+    <h2>Upcoming charges</h2>
+
+    @if (upcomingCharges().length === 0) {
+      <p>No upcoming charges.</p>
+    } @else {
+      <ul>
+        @for (expense of upcomingCharges(); track expense.id) {
+          <li>
+            {{ expense.name }} —
+            {{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }} —
+            {{ expense.nextBillingDate | date: 'mediumDate' }}
+          </li>
+        }
+      </ul>
+    }
+  }
+
 }
