@@ -217,7 +217,7 @@
                 }
               </th>
               <td>{{ categoryLabel(expense.category) }}</td>
-              <td>{{ expense.amount | currency: 'VND' }}</td>
+              <td>{{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }}</td>
               <td>{{ billingCycleLabel(expense.billingCycle) }}</td>
               <td>
                 @if (expense.billingCycle === BillingCycle.OneTime) {

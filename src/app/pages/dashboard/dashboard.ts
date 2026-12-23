@@ -1,7 +1,10 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Expense, BillingCycle } from '../../models/expense';
 import { ExpensesApiService } from '../../services/expenses-api.service';
+import { AppSettingsApiService} from '../../services/app-settings-api.service';
 import { CurrencyPipe, DatePipe } from '@angular/common';
+import { AppSettings } from '../../models/app-settings';
+import { forkJoin } from 'rxjs';
 
 @Component({
   imports: [CurrencyPipe, DatePipe],
@@ -12,20 +15,26 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 export class Dashboard implements OnInit {
   // Variables and Dependencies
   private readonly expensesApi = inject(ExpensesApiService);
+  private readonly appSettingsApi = inject(AppSettingsApiService);
 
   expenses = signal<Expense[]>([]);
+  appSettings = signal<AppSettings | null>(null);
   loading = signal(true);
   error = signal('');
 
   // Load Expenses when opening this page
   ngOnInit(): void {
-    this.expensesApi.getAll().subscribe({
-      next: (expenses) => {
+    forkJoin({
+      expenses: this.expensesApi.getAll(),
+      settings: this.appSettingsApi.getSettings(),
+    }).subscribe({
+      next: ({ expenses, settings }) => {
         this.expenses.set(expenses);
+        this.appSettings.set(settings);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Could not load expenses. Check that the .NET API is running');
+        this.error.set('Could not load dashboard data. Check that the .NET API is running.');
         this.loading.set(false);
       },
     });
@@ -79,6 +88,21 @@ export class Dashboard implements OnInit {
       )
       .sort((a, b) => a.nextBillingDate!.localeCompare(b.nextBillingDate!))
       .slice(0, 5);
+  });
+
+  // Remaining Budget
+  remainingBudget = computed(() => {
+    const monthlyBudget = this.appSettings()?.monthlyBudget ?? 0;
+
+    const thisMonthPurchase = this.expenses()
+      .filter(
+      (expense) =>
+        expense.billingCycle === BillingCycle.OneTime
+        && this.isInCurrentMonth(expense.purchaseDate)
+      )
+      .reduce((total, expense) => total + expense.amount, 0);
+
+    return (monthlyBudget - this.monthlyRecurringCost() - thisMonthPurchase)
   });
 
   // Helpers

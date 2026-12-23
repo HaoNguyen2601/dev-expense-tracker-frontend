@@ -12,7 +12,10 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators, ValidatorFn } from '@angular/forms';
 import { BillingCycle, Expense, ExpenseCategory, ExpenseInput } from '../../models/expense';
 import { ExpensesApiService } from '../../services/expenses-api.service';
+import { AppSettingsApiService } from '../../services/app-settings-api.service';
+import { AppSettings } from '../../models/app-settings';
 import { NgToastService } from 'ng-angular-popup';
+import { forkJoin } from 'rxjs';
 
 const noWhitespaceOnly: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value.trim().length === 0
@@ -28,6 +31,7 @@ const noWhitespaceOnly: ValidatorFn = (control) =>
 export class Expenses implements OnInit {
   // Dependencies and template references
   private readonly expensesApi = inject(ExpensesApiService);
+  private readonly appSettingsApi = inject(AppSettingsApiService);
   private readonly formBuilder = inject(FormBuilder);
 
   @ViewChild('expenseDialog')
@@ -38,6 +42,7 @@ export class Expenses implements OnInit {
 
   // Page and filter state
   expenses = signal<Expense[]>([]);
+  appSettings = signal<AppSettings | null>(null);
   loading = signal(true);
   error = signal('');
   submitError = signal('');
@@ -78,13 +83,17 @@ export class Expenses implements OnInit {
 
   // Load expenses when the page opens
   ngOnInit(): void {
-    this.expensesApi.getAll().subscribe({
-      next: (expenses) => {
+    forkJoin({
+      expenses: this.expensesApi.getAll(),
+      settings: this.appSettingsApi.getSettings(),
+    }).subscribe({
+      next: ({ expenses, settings }) => {
         this.expenses.set(expenses);
+        this.appSettings.set(settings);
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Could not load expenses. Check that the .NET API is running');
+        this.error.set('Could not load expenses and settings. Check that the .NET API is running.');
         this.loading.set(false);
       },
     });
