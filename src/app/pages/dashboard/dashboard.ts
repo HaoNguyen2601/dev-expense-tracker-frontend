@@ -105,6 +105,16 @@ export class Dashboard implements OnInit {
     return (monthlyBudget - this.monthlyRecurringCost() - thisMonthPurchase)
   });
 
+  // Budget Usage Percentage
+  budgetUsagePercent = computed(() => {
+    const budget = this.appSettings()?.monthlyBudget ?? 0;
+
+    if (budget <= 0) return 0;
+
+    const spent = budget - this.remainingBudget()
+    return Math.min(Math.round((spent / budget) * 100), 100);
+  });
+
   // Helpers
   private isInCurrentMonth(date: string | null): boolean {
     if (!date) {

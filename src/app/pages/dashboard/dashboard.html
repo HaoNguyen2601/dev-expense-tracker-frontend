@@ -10,16 +10,29 @@
     <p>{{ error() }}</p>
   </div>
 } @else {
+  <p>
+    Monthly budget:
+    {{ (appSettings()?.monthlyBudget ?? 0) | currency: (appSettings()?.currency ?? 'VND') }}
+  </p>
+
   @if (remainingBudget() < 0) {
     <p>
-      Over budget:
+      Over budget by:
       {{ -remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
     </p>
   } @else {
     <p>
-      Remaining budget:
+      Remaining:
       {{ remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
     </p>
+  }
+
+  @if ((appSettings()?.monthlyBudget ?? 0) > 0) {
+    <label for="budget-progress">Monthly budget used</label>
+    <progress id="budget-progress" [value]="budgetUsagePercent()" max="100"></progress>
+    <p>{{ budgetUsagePercent() }}% used</p>
+  } @else {
+    <p>Set a monthly budget to see spending progress.</p>
   }
 
   @if (expenses().length === 0) {
