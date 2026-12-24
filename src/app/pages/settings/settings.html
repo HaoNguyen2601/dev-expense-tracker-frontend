@@ -1,5 +1,29 @@
 <h1>Settings</h1>
 
+<fieldset>
+  <legend>Appearance</legend>
+
+  <label>
+    <input
+      type="radio"
+      name="theme"
+      [checked]="themeService.theme() === 'light'"
+      (change)="themeService.setTheme('light')"
+    />
+    Light
+  </label>
+
+  <label>
+    <input
+      type="radio"
+      name="theme"
+      [checked]="themeService.theme() === 'dark'"
+      (change)="themeService.setTheme('dark')"
+    />
+    Dark
+  </label>
+</fieldset>
+
 @if (loading()) {
   <div>
     <p>Loading your settings...</p>

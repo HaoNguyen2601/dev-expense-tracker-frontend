@@ -1,1 +1,28 @@
 /* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light;
+
+  --page-bg: #ffffff;
+  --surface-bg: #f8fafc;
+  --text-primary: #1f2937;
+  --text-muted: #475569;
+  --border-color: #e5e7eb;
+  --accent-color: #2563eb;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --page-bg: #111827;
+  --surface-bg: #1f2937;
+  --text-primary: #f9fafb;
+  --text-muted: #cbd5e1;
+  --border-color: #374151;
+  --accent-color: #93c5fd;
+}
+
+body {
+  margin: 0;
+  color: var(--text-primary);
+  background: var(--page-bg);
+}
