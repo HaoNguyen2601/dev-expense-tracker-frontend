@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { NgToastService } from 'ng-angular-popup';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { supportedCurrencyValidator } from '../../helpers/validators/currency.validator';
+import { ThemeService } from '../../services/theme.service';
 
 @Component({
   imports: [ReactiveFormsModule],
@@ -17,6 +18,7 @@ export class Settings implements OnInit {
   private readonly appSettingsApi = inject(AppSettingsApiService);
   private readonly formBuilder = inject(FormBuilder);
   private readonly toast = inject(NgToastService);
+  readonly themeService = inject(ThemeService);
   readonly currencyCodes = CURRENCY_CODES;
 
   // Variables

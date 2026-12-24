@@ -7,12 +7,12 @@ table {
 th,
 td {
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-color);
   vertical-align: middle;
 }
 
 thead th {
-  color: #475569;
+  color: var(--text-muted);
   font-size: 0.875rem;
   font-weight: 600;
   white-space: nowrap;
