@@ -26,3 +26,130 @@ body {
   color: var(--text-primary);
   background: var(--page-bg);
 }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.45rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  color: var(--page-bg);
+  background: var(--accent-color);
+}
+
+.button-primary:hover {
+  filter: brightness(0.92);
+}
+
+.button-secondary {
+  color: var(--text-primary);
+  background: var(--page-bg);
+  border-color: var(--border-color);
+}
+
+.button-secondary:hover {
+  border-color: var(--accent-color);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.app-dialog {
+  box-sizing: border-box;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  padding: 1.5rem;
+  color: var(--text-primary);
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.app-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.app-dialog h2 {
+  margin: 0 0 1.25rem;
+}
+
+.app-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.app-form > label:not(.choice) {
+  display: grid;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.app-form :is(
+  input[type='text'],
+  input[type='number'],
+  input[type='date'],
+  textarea
+) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.45rem;
+  font: inherit;
+}
+
+.app-form textarea {
+  resize: vertical;
+}
+
+.app-form fieldset,
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 0.45rem;
+}
+
+.app-form legend,
+.choice-group legend {
+  padding-inline: 0.25rem;
+  font-weight: 600;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.25rem 0.75rem 0.25rem 0;
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--accent-color);
+}
+
+.app-form input:focus-visible,
+.app-form textarea:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

@@ -1,32 +1,211 @@
-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
+.expenses-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-th,
-td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border-color);
-  vertical-align: middle;
-}
-
-thead th {
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-tbody th {
-  font-weight: 600;
-}
-
-tbody tr:last-child th,
-tbody tr:last-child td {
-  border-bottom: none;
+.expenses-header h1 {
+  margin: 0;
 }
 
 .table-container {
   overflow-x: auto;
+}
+
+.expense-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.expense-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: 1.25rem;
+  color: var(--text-primary);
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.expense-card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.expense-card-header h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+
+.expense-card-header p {
+  margin: 0.25rem 0 0;
+  color: var(--text-muted);
+}
+
+.expense-card-header > span {
+  padding: 0.25rem 0.6rem;
+  color: var(--accent-color);
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.expense-card dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1;
+  gap: 1rem;
+  margin: 1.25rem 0;
+}
+
+.expense-card dt {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.expense-card dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}
+
+.expense-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.expense-card-actions button {
+  padding: 0.5rem 0.8rem;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.4rem;
+  cursor: pointer;
+}
+
+.expense-card-actions button:hover {
+  border-color: var(--accent-color);
+}
+
+.expense-card-actions button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .expense-card dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+.expense-filters {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+  padding: 1rem;
+  background: var(--surface-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.search-field {
+  display: grid;
+  gap: 0.4rem;
+  max-width: 32rem;
+  font-weight: 600;
+}
+
+.search-field input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 0.45rem;
+}
+
+.filter-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+}
+
+.filter-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.filter-group legend {
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.filter-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filter-chip {
+  padding: 0.4rem 0.75rem;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.filter-chip:hover {
+  border-color: var(--accent-color);
+}
+
+.filter-chip[aria-pressed='true'] {
+  color: var(--page-bg);
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.search-field input:focus-visible,
+.filter-chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.empty-state {
+  margin-top: 1.5rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+  color: var(--text-primary);
+  background: var(--surface-bg);
+  border: 1px dashed var(--border-color);
+  border-radius: 0.75rem;
+}
+
+.empty-state h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.empty-state p {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+}
+
+.empty-state .button {
+  margin-top: 1rem;
 }

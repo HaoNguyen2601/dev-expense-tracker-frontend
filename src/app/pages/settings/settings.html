@@ -1,9 +1,9 @@
 <h1>Settings</h1>
 
-<fieldset>
+<fieldset class="choice-group appearance-group">
   <legend>Appearance</legend>
 
-  <label>
+  <label class="choice">
     <input
       type="radio"
       name="theme"
@@ -13,7 +13,7 @@
     Light
   </label>
 
-  <label>
+  <label class="choice">
     <input
       type="radio"
       name="theme"
@@ -34,7 +34,7 @@
     <p>{{ error() }}</p>
   </div>
 }  @else {
-  <form [formGroup]="appSettingsForm" (ngSubmit)="saveSettings()">
+  <form class="app-form settings-form" [formGroup]="appSettingsForm" (ngSubmit)="saveSettings()">
     <label>
       Monthly Budget:
       <input type="number" formControlName="monthlyBudget" />
@@ -53,7 +53,7 @@
         </label>
       }
     </fieldset>
-    <button type="submit">Save Settings</button>
+    <button class="button button-primary" type="submit">Save Settings</button>
     @if (submitError()) {
       <p role="alert">{{ submitError() }}</p>
     }
