@@ -1,64 +1,80 @@
 <h1>Dashboard</h1>
 
 @if (loading()) {
-  <div>
-    <p>Loading your expenses...</p>
-  </div>
+  <p>Loading your dashboard...</p>
 } @else if (error()) {
-  <div>
-    <h2>Expenses aren't available</h2>
-    <p>{{ error() }}</p>
-  </div>
+  <section>
+    <h2>Dashboard unavailable</h2>
+    <p role="alert">{{ error() }}</p>
+  </section>
 } @else {
-  <p>
-    Monthly budget:
-    {{ (appSettings()?.monthlyBudget ?? 0) | currency: (appSettings()?.currency ?? 'VND') }}
-  </p>
+  <section
+    class="budget-panel"
+    [class.is-over-budget]="remainingBudget() < 0"
+  >
+    <h2>Monthly budget</h2>
 
-  @if (remainingBudget() < 0) {
-    <p>
-      Over budget by:
-      {{ -remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
+    <p class="budget-amount">
+      {{ (appSettings()?.monthlyBudget ?? 0) | currency: (appSettings()?.currency ?? 'VND') }}
     </p>
-  } @else {
-    <p>
-      Remaining:
-      {{ remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
-    </p>
-  }
 
-  @if ((appSettings()?.monthlyBudget ?? 0) > 0) {
-    <label for="budget-progress">Monthly budget used</label>
-    <progress id="budget-progress" [value]="budgetUsagePercent()" max="100"></progress>
-    <p>{{ budgetUsagePercent() }}% used</p>
-  } @else {
-    <p>Set a monthly budget to see spending progress.</p>
-  }
+    @if (remainingBudget() < 0) {
+      <p class="budget-status">
+        Over budget by
+        {{ -remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
+      </p>
+    } @else {
+      <p class="budget-status">
+        Remaining
+        {{ remainingBudget() | currency: (appSettings()?.currency ?? 'VND') }}
+      </p>
+    }
+
+    @if ((appSettings()?.monthlyBudget ?? 0) > 0) {
+      <label for="budget-progress">Budget used</label>
+      <progress id="budget-progress" [value]="budgetUsagePercent()" max="100"></progress>
+      <p class="progress-label">{{ budgetUsagePercent() }}% used</p>
+    } @else {
+      <p class="progress-label">Set a monthly budget to see spending progress.</p>
+    }
+  </section>
 
   @if (expenses().length === 0) {
-    <p>You have no expenses</p>
+    <p class="dashboard-empty">You have no expenses yet.</p>
   } @else {
-    <p>
-      Monthly recurring cost: {{ monthlyRecurringCost() | currency: (appSettings()?.currency ?? 'VND') }}
-    </p>
-    <p>
-      Due this month: {{ dueThisMonth() | currency: (appSettings()?.currency ?? 'VND') }}
-    </p>
-    <h2>Upcoming charges</h2>
+    <div class="metric-grid">
+      <article class="metric-card">
+        <h2>Monthly recurring cost</h2>
+        <p>{{ monthlyRecurringCost() | currency: (appSettings()?.currency ?? 'VND') }}</p>
+      </article>
 
-    @if (upcomingCharges().length === 0) {
-      <p>No upcoming charges.</p>
-    } @else {
-      <ul>
-        @for (expense of upcomingCharges(); track expense.id) {
-          <li>
-            {{ expense.name }} —
-            {{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }} —
-            {{ expense.nextBillingDate | date: 'mediumDate' }}
-          </li>
-        }
-      </ul>
-    }
+      <article class="metric-card">
+        <h2>Due this month</h2>
+        <p>{{ dueThisMonth() | currency: (appSettings()?.currency ?? 'VND') }}</p>
+      </article>
+    </div>
+
+    <section class="upcoming-panel">
+      <h2>Upcoming charges</h2>
+
+      @if (upcomingCharges().length === 0) {
+        <p class="dashboard-empty">No upcoming charges.</p>
+      } @else {
+        <ul class="upcoming-list">
+          @for (expense of upcomingCharges(); track expense.id) {
+            <li>
+              <div>
+                <strong>{{ expense.name }}</strong>
+                <p>{{ expense.nextBillingDate | date: 'mediumDate' }}</p>
+              </div>
+
+              <span>
+              {{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }}
+            </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
   }
-
 }

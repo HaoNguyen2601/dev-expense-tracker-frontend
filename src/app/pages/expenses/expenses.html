@@ -1,14 +1,21 @@
-<h1>Expenses</h1>
+<div class="expenses-header">
+  <h1>Expenses</h1>
+  <button class="button button-primary" type="button" (click)="openDialog()">
+    Add expense
+  </button>
+</div>
 
-<!-- Create or edit expense dialog -->
-<button type="button" (click)="openDialog()">Add expense</button>
-
-<dialog #expenseDialog aria-labelledby="dialog-title">
+<dialog class="app-dialog" #expenseDialog aria-labelledby="dialog-title">
   <h2 id="dialog-title">
     {{ editingExpenseId() === null ? 'Add Expense' : 'Edit Expense' }}
   </h2>
 
-  <form [formGroup]="expenseForm" (ngSubmit)="saveExpense()">
+  <form
+    class="app-form"
+    [formGroup]="expenseForm"
+    (ngSubmit)="saveExpense()"
+    (cancel)="$event.preventDefault(); closeDialog()"
+  >
     <label>
       Name:
       <input type="text" formControlName="name" />
@@ -22,7 +29,7 @@
     <fieldset>
       <legend>Category</legend>
       @for (category of categories; track category) {
-        <label>
+        <label class="choice">
           <input type="radio" formControlName="category" [value]="category" />
           {{ categoryLabel(category) }}
         </label>
@@ -37,7 +44,7 @@
     <fieldset>
       <legend>Billing cycle</legend>
       @for (cycle of billingCycles; track cycle) {
-        <label>
+        <label class="choice">
           <input type="radio" formControlName="billingCycle" [value]="cycle" />
           {{ billingCycleLabel(cycle) }}
         </label>
@@ -63,7 +70,7 @@
       expenseForm.controls.billingCycle.value === BillingCycle.Monthly ||
       expenseForm.controls.billingCycle.value === BillingCycle.Yearly
     ) {
-      <label>
+      <label class="choice">
         <input type="checkbox" formControlName="active" />
         Subscription is active
       </label>
@@ -74,17 +81,28 @@
       <textarea formControlName="notes" rows="5"></textarea>
     </label>
 
-    <button type="submit">Save expense</button>
+    <div class="form-actions">
+      <button class="button button-secondary" type="button" (click)="closeDialog()">
+        Cancel
+      </button>
+
+      <button class="button button-primary" type="submit">
+        Save expense
+      </button>
+    </div>
 
     @if (submitError()) {
       <p role="alert">{{ submitError() }}</p>
     }
   </form>
-
-  <button type="button" (click)="closeDialog()">Cancel</button>
 </dialog>
 
-<dialog #deleteDialog aria-labelledby="delete-dialog-title">
+<dialog
+  class="app-dialog"
+  #deleteDialog
+  aria-labelledby="delete-dialog-title"
+  (cancel)="$event.preventDefault(); cancelDelete()"
+>
   <h2 id="delete-dialog-title">
     Deleting Expense...
   </h2>
@@ -94,8 +112,10 @@
   @if (deleteError()) {
     <p role="alert">{{ deleteError() }}</p>
   }
-  <button type="button" (click)="confirmDelete()">Confirm</button>
-  <button type="button" (click)="cancelDelete()">Cancel</button>
+  <div class="form-actions">
+    <button class="button button-primary" type="button" (click)="confirmDelete()">Confirm</button>
+    <button class="button button-secondary" type="button" (click)="cancelDelete()">Cancel</button>
+  </div>
 </dialog>
 
 <!-- Expense list loading, error, and empty states -->
@@ -109,12 +129,16 @@
     <p>{{ error() }}</p>
   </div>
 } @else if (expenses().length === 0) {
-  <p>You have no expenses</p>
+  <section class="empty-state">
+    <h2>No expenses yet</h2>
+    <p>Add an expense to start tracking your developer tools.</p>
+  </section>
 } @else {
   <!-- Search and filters -->
   <div class="table-container">
-    <label>
-      Search expenses:
+  <section class="expense-filters" aria-label="Search and filter expenses">
+    <label class="search-field">
+      Search expenses
       <input
         type="search"
         placeholder="Search by name or provider"
@@ -123,126 +147,158 @@
       />
     </label>
 
-    <div>
-      <span>Category: </span>
-      <button
-        type="button"
-        (click)="selectedCategory.set(null)"
-        [attr.aria-pressed]="selectedCategory() === null"
-      >
-        All
-      </button>
+    <div class="filter-groups">
+      <fieldset class="filter-group">
+        <legend>Category</legend>
+        <div class="filter-options">
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="selectedCategory.set(null)"
+            [attr.aria-pressed]="selectedCategory() === null"
+          >
+            All
+          </button>
+          @for (category of categories; track category) {
+            <button
+              class="filter-chip"
+              type="button"
+              (click)="selectedCategory.set(category)"
+              [attr.aria-pressed]="selectedCategory() === category"
+            >
+              {{ categoryLabel(category) }}
+            </button>
+          }
+        </div>
+      </fieldset>
 
-      @for (category of categories; track category) {
-        <button
-          type="button"
-          (click)="selectedCategory.set(category)"
-          [attr.aria-pressed]="selectedCategory() === category"
-        >
-          {{ categoryLabel(category) }}
-        </button>
-      }
+      <fieldset class="filter-group">
+        <legend>Billing cycle</legend>
+        <div class="filter-options">
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="selectedBillingCycle.set(null)"
+            [attr.aria-pressed]="selectedBillingCycle() === null"
+          >
+            All
+          </button>
+          @for (cycle of billingCycles; track cycle) {
+            <button
+              class="filter-chip"
+              type="button"
+              (click)="selectedBillingCycle.set(cycle)"
+              [attr.aria-pressed]="selectedBillingCycle() === cycle"
+            >
+              {{ billingCycleLabel(cycle) }}
+            </button>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="filter-group">
+        <legend>Status</legend>
+        <div class="filter-options">
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="selectedActiveStatus.set('all')"
+            [attr.aria-pressed]="selectedActiveStatus() === 'all'"
+          >
+            All
+          </button>
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="selectedActiveStatus.set('active')"
+            [attr.aria-pressed]="selectedActiveStatus() === 'active'"
+          >
+            Active
+          </button>
+          <button
+            class="filter-chip"
+            type="button"
+            (click)="selectedActiveStatus.set('inactive')"
+            [attr.aria-pressed]="selectedActiveStatus() === 'inactive'"
+          >
+            Inactive
+          </button>
+        </div>
+      </fieldset>
     </div>
-
-    <div>
-      <span>Billing cycle: </span>
-      <button
-        type="button"
-        (click)="selectedBillingCycle.set(null)"
-        [attr.aria-pressed]="selectedBillingCycle() === null"
-      >
-        All
-      </button>
-
-      @for (billingCycle of billingCycles; track billingCycle) {
-        <button
-          type="button"
-          (click)="selectedBillingCycle.set(billingCycle)"
-          [attr.aria-pressed]="selectedBillingCycle() === billingCycle"
-        >
-          {{ billingCycleLabel(billingCycle) }}
-        </button>
-      }
-    </div>
-
-    <div>
-      <span>Status: </span>
-      <button
-        type="button"
-        (click)="selectedActiveStatus.set('all')"
-        [attr.aria-pressed]="selectedActiveStatus() === 'all'"
-      >
-        All
-      </button>
-      <button
-        type="button"
-        (click)="selectedActiveStatus.set('active')"
-        [attr.aria-pressed]="selectedActiveStatus() === 'active'"
-      >
-        Active
-      </button>
-      <button
-        type="button"
-        (click)="selectedActiveStatus.set('inactive')"
-        [attr.aria-pressed]="selectedActiveStatus() === 'inactive'"
-      >
-        Inactive
-      </button>
-    </div>
+  </section>
 
     <!-- Filtered list and no-match state -->
     @if (filteredExpenses().length === 0) {
-      <p>No matching expenses...</p>
-      <button type="button" (click)="clearFilter()">Clear filters</button>
+      <section class="empty-state">
+        <h2>No matching expenses</h2>
+        <p>Try changing your search or filters.</p>
+        <button class="button button-secondary" type="button" (click)="clearFilter()">
+          Clear filters
+        </button>
+      </section>
     } @else {
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Expense</th>
-            <th scope="col">Category</th>
-            <th scope="col">Amount</th>
-            <th scope="col">Billing cycle</th>
-            <th scope="col">Next billing date / purchase date</th>
-            <th scope="col">Status</th>
-            <th scope="col">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (expense of filteredExpenses(); track expense.id) {
-            <tr>
-              <th scope="row">
-                <span>{{ expense.name }}</span>
+      <div class="expense-cards">
+        @for (expense of filteredExpenses(); track expense.id) {
+          <article class="expense-card">
+            <header class="expense-card-header">
+              <div>
+                <h2>{{ expense.name }}</h2>
                 @if (expense.provider) {
-                  <small>{{ expense.provider }}</small>
+                  <p>{{ expense.provider }}</p>
                 }
-              </th>
-              <td>{{ categoryLabel(expense.category) }}</td>
-              <td>{{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }}</td>
-              <td>{{ billingCycleLabel(expense.billingCycle) }}</td>
-              <td>
-                @if (expense.billingCycle === BillingCycle.OneTime) {
-                  {{ expense.purchaseDate ? (expense.purchaseDate | date: 'mediumDate') : '-' }}
-                } @else {
-                  {{ expense.nextBillingDate ? (expense.nextBillingDate | date: 'mediumDate') : '-' }}
-                }
-              </td>
-              <td>
-                @if (expense.active === true) {
-                  Active
-                } @else if (expense.active === false) {
-                  Inactive
-                } @else {
-                  One-time
-                }
-              </td>
-              <td>
-                <button type="button" (click)="editExpense(expense)">Edit</button>
-                <button type="button" (click)="openDeleteDialog(expense)">Delete</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+              </div>
+
+              @if (expense.billingCycle === BillingCycle.OneTime) {
+                <span>One-time purchase</span>
+              } @else {
+                <span>Recurring subscription</span>
+              }
+            </header>
+
+            <dl>
+              <div>
+                <dt>Category</dt>
+                <dd>{{ categoryLabel(expense.category) }}</dd>
+              </div>
+
+              <div>
+                <dt>Amount</dt>
+                <dd>{{ expense.amount | currency: (appSettings()?.currency ?? 'VND') }}</dd>
+              </div>
+
+              <div>
+                <dt>Billing cycle</dt>
+                <dd>{{ billingCycleLabel(expense.billingCycle) }}</dd>
+              </div>
+
+              @if (expense.billingCycle === BillingCycle.OneTime) {
+                <div>
+                  <dt>Purchase date</dt>
+                  <dd>{{ expense.purchaseDate ? (expense.purchaseDate | date: 'mediumDate') : '—' }}</dd>
+                </div>
+              } @else {
+                <div>
+                  <dt>Next billing date</dt>
+                  <dd>
+                    {{ expense.nextBillingDate ? (expense.nextBillingDate | date: 'mediumDate') : '—' }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Status</dt>
+                  <dd>{{ expense.active ? 'Active' : 'Inactive' }}</dd>
+                </div>
+              }
+            </dl>
+
+            <footer class="expense-card-actions">
+              <button type="button" (click)="editExpense(expense)">Edit</button>
+              <button type="button" (click)="openDeleteDialog(expense)">Delete</button>
+            </footer>
+          </article>
+        }
+      </div>
     }
   </div>
 }
