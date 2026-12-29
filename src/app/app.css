@@ -40,6 +40,28 @@
   font-weight: 600;
 }
 
+.nav-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 0.5rem;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.nav-toggle:focus-visible,
+.app-nav a:focus-visible,
+.app-brand:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 main {
   max-width: 1200px;
   margin-inline: auto;
@@ -48,7 +70,26 @@ main {
 
 @media (max-width: 600px) {
   .app-header {
-    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+
+  .app-nav {
+    display: none;
+    flex-basis: 100%;
     flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .app-nav.open {
+    display: flex;
+  }
+
+  .app-nav a {
+    padding: 0.75rem 0.5rem;
   }
 }

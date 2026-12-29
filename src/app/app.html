@@ -1,9 +1,20 @@
 <header class="app-header">
-  <a class="app-brand" routerLink="/dashboard">Dev Expense Tracker</a>
-  <nav class="app-nav" aria-label="Main Navigation">
+  <a class="app-brand" routerLink="/dashboard" (click)="closeMenu()">Dev Expense Tracker</a>
+  <button
+    type="button"
+    class="nav-toggle"
+    aria-label="Toggle navigation menu"
+    aria-controls="main-nav"
+    [attr.aria-expanded]="menuOpen()"
+    (click)="toggleMenu()"
+  >
+    <span aria-hidden="true">&#9776;</span>
+  </button>
+  <nav id="main-nav" class="app-nav" [class.open]="menuOpen()" aria-label="Main Navigation">
     <a
       routerLink="/dashboard"
       routerLinkActive="active"
+      (click)="closeMenu()"
       [routerLinkActiveOptions]="{ exact: true }"
     >
       Dashboard
@@ -12,6 +23,7 @@
     <a
       routerLink="/expenses"
       routerLinkActive="active"
+      (click)="closeMenu()"
       [routerLinkActiveOptions]="{ exact: true }"
     >
       Expenses
@@ -20,6 +32,7 @@
     <a
       routerLink="/settings"
       routerLinkActive="active"
+      (click)="closeMenu()"
       [routerLinkActiveOptions]="{ exact: true }"
     >
       Settings
